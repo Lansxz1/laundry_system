@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Our services - Laundry System{% endblock %}
+
+{% block content %}
+{% include '_banner.html' with slot='services' %}
+
+<div class="page-head">
+  <div>
+    <h1>Our services</h1>
+    <p>Prices are per kilogram. We weigh your laundry when you bring it in.</p>
+  </div>
+  <div class="head-actions">
+    {% if user.is_authenticated and not user.is_staff %}
+      <a href="{% url 'my_order_create' %}" class="btn btn-teal">Request laundry</a>
+    {% elif not user.is_authenticated %}
+      <a href="{% url 'signup' %}" class="btn btn-teal">Create an account</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="svc-grid">
+  {% for service in services %}
+  <div class="svc-card">
+    <div class="slot slot-card" style="--slot-image: url('{% static 'images/services/' %}{{ service.pk }}.jpg')" data-hint="Add a picture: core/static/images/services/{{ service.pk }}.jpg"></div>
+    <div class="svc-body">
+      <h2>{{ service.name }}</h2>
+      <div><span class="svc-price">₱{{ service.price_per_kg|floatformat:"2g" }}</span> per kg</div>
+      <div class="svc-meta">Ready in about {{ service.processing_hours }} hour{{ service.processing_hours|pluralize }}</div>
+      <div class="svc-text">{{ service.description|default:"" }}</div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="muted">No services are available yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

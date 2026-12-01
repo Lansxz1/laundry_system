@@ -1,0 +1,237 @@
+/* ======================================================================
+   minimal.css  -  loaded after style.css
+   1. Picture slots        2. Home page photo        3. Calm, simple pages
+   4. Sign in pages        5. Customer portal        6. Navigation
+   ====================================================================== */
+
+
+/* ---------- 1. Picture slots ----------------------------------------
+   Every slot is a soft teal box. When you save a picture with the file
+   name shown in the box, it appears automatically and covers the hint.
+   To remove the hint text later, delete the data-hint="..." attribute. */
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  background: var(--teal-soft);
+  border-radius: var(--radius-lg);
+}
+.slot::before {
+  content: attr(data-hint);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6f9aa3;
+}
+.slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--slot-image, none);
+  background-size: cover;
+  background-position: center;
+}
+
+.slot-banner { height: 150px; margin-bottom: 1.75rem; }
+.slot-dashboard { --slot-image: url('../images/banner-dashboard.jpg'); }
+.slot-orders    { --slot-image: url('../images/banner-orders.jpg'); }
+.slot-customers { --slot-image: url('../images/banner-customers.jpg'); }
+.slot-services  { --slot-image: url('../images/banner-services.jpg'); }
+.slot-reports   { --slot-image: url('../images/banner-reports.jpg'); }
+.slot-portal    { --slot-image: url('../images/banner-portal.jpg'); }
+.slot-auth      { --slot-image: url('../images/auth.jpg'); min-height: 100%; border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+.slot-card      { height: 150px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+
+
+/* ---------- 2. Home page photo ---------------------------------------
+   Picture: core/static/images/hero.jpg
+   The top shows the picture at 70%. It fades into solid teal at the bottom. */
+
+.hero-photo {
+  background: var(--teal);
+  isolation: isolate;
+}
+.hero-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--deep);
+}
+.hero-img::before {
+  content: attr(data-hint);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  padding-top: 7.5rem;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+.hero-img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../images/hero.jpg') center / cover no-repeat;
+}
+.hero-photo::before {
+  z-index: 1;
+  background: linear-gradient(to bottom,
+    rgba(13, 122, 140, 0.30) 0%,
+    rgba(13, 122, 140, 0.50) 38%,
+    rgba(13, 122, 140, 0.86) 70%,
+    rgb(13, 122, 140) 100%);
+}
+.hero-photo .container { z-index: 2; }
+
+
+/* ---------- 3. Calm, simple pages ------------------------------------ */
+
+.page { padding-top: 1.25rem; }
+
+.page-head { margin-bottom: 1.25rem; }
+.page-head h1 { font-size: 1.6rem; font-weight: 700; }
+.page-head p { font-size: 0.95rem; }
+
+.panel { border-color: #e6eef0; }
+.panel-pad { padding: 1.4rem 1.6rem; }
+
+.data-table th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.8rem 1.25rem;
+}
+.data-table td { padding: 0.95rem 1.25rem; font-size: 0.94rem; border-bottom-color: #f0f5f6; }
+.data-table tbody tr:hover td { background: #fafcfc; }
+
+.tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--line-soft);
+  border-radius: 999px;
+}
+.sub { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+
+.crumb { display: inline-block; margin-bottom: 0.6rem; font-size: 0.9rem; color: var(--muted); }
+.crumb:hover { color: var(--teal-dark); }
+
+/* the short summary row at the top of an order */
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 1.25rem; }
+.summary .k { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.2rem; }
+.summary .v { font-size: 1.15rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+.summary .note { font-size: 0.85rem; color: var(--muted); margin-top: 0.15rem; }
+
+.next-card { margin-bottom: 1.25rem; }
+.next-card h2 { font-size: 1rem; margin: 0 0 0.9rem; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.quick-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 1rem; }
+.quick-links a { font-size: 0.9rem; font-weight: 600; }
+.hint { color: var(--muted); font-size: 0.9rem; margin: 0.9rem 0 0; }
+
+/* a closed-by-default section */
+.fold {
+  background: var(--surface);
+  border: 1px solid #e6eef0;
+  border-radius: var(--radius-lg);
+  margin-bottom: 0.75rem;
+}
+.fold > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.95rem 1.4rem;
+  font-weight: 600;
+  color: var(--ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: '+'; color: var(--muted); font-weight: 400; font-size: 1.2rem; }
+.fold[open] > summary::after { content: '\2212'; }
+.fold > summary .count { margin-left: 0.5rem; color: var(--muted); font-weight: 400; font-size: 0.9rem; }
+.fold-body { padding: 0 1.4rem 1.2rem; }
+.fold-body .table-responsive { margin: 0 -1.4rem; }
+
+/* an optional input hidden inside a form until it is needed */
+.fold-inline { border: 0; background: transparent; margin: 0 0 1rem; }
+.fold-inline > summary { padding: 0.3rem 0; color: var(--teal-dark); font-weight: 600; font-size: 0.92rem; }
+.fold-inline > summary::after { content: ''; }
+.fold-inline .fold-body { padding: 0.75rem 0 0; }
+
+.more-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; }
+
+.notice-soft {
+  background: var(--teal-soft);
+  border-radius: var(--radius);
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.25rem;
+  color: var(--teal-dark);
+}
+.notice-soft a { font-weight: 700; }
+
+.attention-reason { color: var(--muted); font-size: 0.88rem; }
+
+
+/* ---------- 4. Sign in pages ---------------------------------------- */
+
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 900px;
+  margin: 1rem auto;
+  background: var(--surface);
+  border: 1px solid #e6eef0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.auth .slot-auth { min-height: 380px; }
+.auth-card { padding: 2.25rem 2.25rem 2rem; }
+.auth-card h1 { font-size: 1.5rem; margin-bottom: 0.4rem; }
+.auth-card .lead { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.95rem; }
+.auth .form-wrap { max-width: none; }
+.auth .form-actions { margin-top: 1.25rem; }
+.auth-switch { margin: 1.25rem 0 0; color: var(--muted); font-size: 0.92rem; }
+
+
+/* ---------- 5. Customer portal and service menu ---------------------- */
+
+.svc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.svc-card { background: var(--surface); border: 1px solid #e6eef0; border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; }
+.svc-body { padding: 1.2rem 1.3rem 1.4rem; flex: 1; display: flex; flex-direction: column; }
+.svc-body h2 { font-size: 1.1rem; margin: 0 0 0.25rem; }
+.svc-price { font-weight: 700; color: var(--teal-dark); }
+.svc-meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 0.6rem; }
+.svc-text { color: var(--text); font-size: 0.93rem; flex: 1; }
+
+
+/* ---------- 6. Navigation -------------------------------------------- */
+
+.nav-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.nav-actions form { margin: 0; }
+.nav-user { color: var(--muted); font-size: 0.9rem; margin-right: 0.2rem; }
+.nav-pill .navbar-nav .nav-link { padding: 0.5rem 1rem; }
+
+@media (max-width: 1199px) {
+  .nav-pill { border-radius: 28px; }
+  .nav-pill .navbar-nav { padding: 0.75rem 0 0.25rem; }
+  .nav-pill .navbar-nav .nav-link { margin: 0.1rem 0; }
+  .nav-actions { padding: 0.5rem 0 0.4rem; }
+}
+
+@media (max-width: 860px) {
+  .summary { grid-template-columns: 1fr; gap: 0.9rem; }
+  .svc-grid { grid-template-columns: 1fr 1fr; }
+  .auth { grid-template-columns: 1fr; }
+  .auth .slot-auth { min-height: 160px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+}
+@media (max-width: 560px) {
+  .svc-grid { grid-template-columns: 1fr; }
+  .slot-banner { height: 110px; }
+}

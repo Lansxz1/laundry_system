@@ -3,69 +3,63 @@
 {% block title %}{{ customer.name }} - Laundry System{% endblock %}
 
 {% block content %}
+<a href="{% url 'customer_list' %}" class="crumb">&larr; Customers</a>
+
 <div class="page-head">
   <div>
     <h1>{{ customer.name }}</h1>
-    <p>Registered {{ customer.date_registered|date:"M d, Y" }}</p>
+    <p>{{ customer.phone|default:"No phone" }}{% if customer.email %} &middot; {{ customer.email }}{% endif %}</p>
   </div>
   <div class="head-actions">
-    <a href="{% url 'customer_update' customer.pk %}" class="btn btn-line">Edit customer</a>
     <a href="{% url 'order_create' %}" class="btn btn-teal">New order</a>
   </div>
 </div>
 
-<div class="panel panel-pad mb-4">
-  <h2 class="panel-title">Contact</h2>
-  <dl class="facts">
-    <dt>Phone</dt>
-    <dd>{{ customer.phone }}</dd>
-    <dt>Email</dt>
-    <dd>{{ customer.email|default:"N/A" }}</dd>
-    <dt>Address</dt>
-    <dd>{{ customer.address|default:"N/A" }}</dd>
-  </dl>
-</div>
-
-<div class="panel">
-  <div class="panel-pad pb-0">
-    <h2 class="panel-title">Order history</h2>
-  </div>
+<div class="panel mb-4">
+  <div class="panel-pad pb-0"><h2 class="panel-title">Orders</h2></div>
   <div class="table-responsive">
     <table class="table data-table">
-      <thead>
-        <tr>
-          <th>Order</th>
-          <th>Service</th>
-          <th>Weight</th>
-          <th>Total</th>
-          <th>Status</th>
-          <th>Payment</th>
-          <th>Received</th>
-        </tr>
-      </thead>
       <tbody>
         {% for order in orders %}
         <tr>
-          <td class="strong"><a href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></td>
-          <td>{{ order.service.name }}</td>
-          <td class="num">{{ order.weight_kg }} kg</td>
-          <td class="strong num">₱{{ order.total_price|floatformat:"2g" }}</td>
+          <td class="strong"><a href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a><span class="sub">{{ order.service.name }}</span></td>
           <td><span class="status status-{{ order.status|lower }}">{{ order.get_status_display }}</span></td>
           <td><span class="status status-{{ order.payment_label|slugify }}">{{ order.payment_label }}</span></td>
-          <td>{{ order.date_received|date:"M d, Y" }}</td>
+          <td class="strong num text-end">₱{{ order.total_price|floatformat:"2g" }}</td>
         </tr>
         {% empty %}
-        <tr>
-          <td colspan="7" class="empty">No orders for this customer yet.</td>
-        </tr>
+        <tr><td class="empty">No orders for this customer yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
-<div class="detail-foot">
-  <a href="{% url 'customer_list' %}" class="back-link">Back to customers</a>
-  <a href="{% url 'customer_delete' customer.pk %}" class="row-link row-link-danger">Delete customer</a>
-</div>
+<details class="fold">
+  <summary>Contact details</summary>
+  <div class="fold-body">
+    <dl class="facts">
+      <dt>Phone</dt>
+      <dd>{{ customer.phone|default:"N/A" }}</dd>
+      <dt>Email</dt>
+      <dd>{{ customer.email|default:"N/A" }}</dd>
+      <dt>Address</dt>
+      <dd>{{ customer.address|default:"N/A" }}</dd>
+      <dt>Sign-in account</dt>
+      <dd>{% if customer.user %}{{ customer.user.username }}{% else %}<span class="muted">None</span>{% endif %}</dd>
+      <dt>Registered</dt>
+      <dd>{{ customer.date_registered|date:"M d, Y" }}</dd>
+    </dl>
+  </div>
+</details>
+
+<details class="fold">
+  <summary>More actions</summary>
+  <div class="fold-body">
+    <div class="more-actions">
+      <a href="{% url 'customer_update' customer.pk %}" class="row-link">Edit customer</a>
+      <a href="{% url 'customer_delete' customer.pk %}" class="row-link row-link-danger">Delete customer</a>
+    </div>
+  </div>
+</details>
 {% endblock %}

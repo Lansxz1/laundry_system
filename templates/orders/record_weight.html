@@ -6,7 +6,7 @@
 <div class="page-head">
   <div>
     <h1>Record weight</h1>
-    <p>Order {{ order.order_number }}. Enter the weight in kilograms and the price updates automatically.</p>
+    <p>Order {{ order.order_number }}. The price is calculated from the weight.</p>
   </div>
 </div>
 
@@ -26,7 +26,7 @@
 
       <div class="form-actions">
         <button type="submit" class="btn btn-teal">Save weight</button>
-        <a href="{% url 'order_detail' pk=order.pk %}" class="btn btn-line">Cancel</a>
+        <a href="{% url 'order_detail' order.pk %}" class="btn btn-line">Cancel</a>
       </div>
     </form>
   </div>

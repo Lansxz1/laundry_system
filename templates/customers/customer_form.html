@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
 
-{% block title %}Add customer - Laundry System{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit customer{% else %}Add customer{% endif %} - Laundry System{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Add customer</h1>
+    <h1>{% if form.instance.pk %}Edit customer{% else %}Add customer{% endif %}</h1>
     <p>A name and phone number are enough to get started.</p>
   </div>
 </div>
@@ -17,16 +17,33 @@
       {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
 
       {% for field in form %}
-      <div class="field">
-        {{ field.label_tag }} {{ field }}
-        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-        {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
-      </div>
+        {% if field.name != 'user' %}
+        <div class="field">
+          {{ field.label_tag }} {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
       {% endfor %}
 
+      <details class="fold fold-inline" {% if form.user.errors or form.instance.user_id %}open{% endif %}>
+        <summary>Sign-in account</summary>
+        <div class="fold-body">
+          <div class="field">
+            {{ form.user.label_tag }} {{ form.user }}
+            <div class="help">{{ form.user.help_text }}</div>
+            {% for error in form.user.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+      </details>
+
       <div class="form-actions">
-        <button type="submit" class="btn btn-teal">Save customer</button>
-        <a href="{% url 'customer_list' %}" class="btn btn-line">Cancel</a>
+        <button type="submit" class="btn btn-teal">{% if form.instance.pk %}Save changes{% else %}Save customer{% endif %}</button>
+        {% if form.instance.pk %}
+          <a href="{% url 'customer_detail' form.instance.pk %}" class="btn btn-line">Cancel</a>
+        {% else %}
+          <a href="{% url 'customer_list' %}" class="btn btn-line">Cancel</a>
+        {% endif %}
       </div>
     </form>
   </div>

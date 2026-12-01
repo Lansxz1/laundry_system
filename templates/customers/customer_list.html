@@ -3,10 +3,11 @@
 {% block title %}Customers - Laundry System{% endblock %}
 
 {% block content %}
+{% include '_banner.html' with slot='customers' %}
+
 <div class="page-head">
   <div>
     <h1>Customers</h1>
-    <p>Everyone who has registered with you.</p>
   </div>
   <div class="head-actions">
     <a href="{% url 'customer_create' %}" class="btn btn-teal">Add customer</a>
@@ -19,34 +20,20 @@
       <thead>
         <tr>
           <th>Name</th>
-          <th>Course</th>
           <th>Phone</th>
-          <th>Email</th>
-          <th>Address</th>
-          <th>Registered</th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         {% for customer in customers %}
         <tr>
-          <td class="strong">{{ customer.name }}</td>
-          <td>{{ customer.course|default:"--" }}</td>
+          <td class="strong"><a href="{% url 'customer_detail' customer.pk %}">{{ customer.name }}</a>{% if customer.user_id %}<span class="tag">Has account</span>{% endif %}</td>
           <td>{{ customer.phone|default:"--" }}</td>
-          <td>{{ customer.email|default:"--" }}</td>
-          <td>{{ customer.address|default:"--" }}</td>
-          <td>{{ customer.date_registered|date:"M d, Y" }}</td>
-          <td>
-            <div class="row-links">
-              <a href="{% url 'customer_detail' customer.pk %}" class="row-link">View</a>
-              <a href="{% url 'customer_update' customer.pk %}" class="row-link">Edit</a>
-              <a href="{% url 'customer_delete' customer.pk %}" class="row-link row-link-danger">Delete</a>
-            </div>
-          </td>
+          <td><div class="row-links"><a href="{% url 'customer_detail' customer.pk %}" class="row-link">Open</a></div></td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" class="empty">No customers yet. <a href="{% url 'customer_create' %}">Add the first customer.</a></td>
+          <td colspan="3" class="empty">No customers yet. <a href="{% url 'customer_create' %}">Add the first customer.</a></td>
         </tr>
         {% endfor %}
       </tbody>

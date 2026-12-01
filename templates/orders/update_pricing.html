@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}Pricing and status - Laundry System{% endblock %}
+{% block title %}Charges and discount - Laundry System{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Pricing and status</h1>
-    <p>Order {{ order.order_number }}. Add a charge or discount, and move the order to its next step.</p>
+    <h1>Charges and discount</h1>
+    <p>Order {{ order.order_number }}</p>
   </div>
 </div>
 
@@ -17,16 +17,29 @@
       {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
 
       {% for field in form %}
-      <div class="field">
-        {{ field.label_tag }} {{ field }}
-        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-        {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
-      </div>
+        {% if field.name != 'status' %}
+        <div class="field">
+          {{ field.label_tag }} {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
       {% endfor %}
+
+      <details class="fold fold-inline" {% if form.status.errors %}open{% endif %}>
+        <summary>Correct the status</summary>
+        <div class="fold-body">
+          <div class="field">
+            {{ form.status.label_tag }} {{ form.status }}
+            <div class="help">{{ form.status.help_text }}</div>
+            {% for error in form.status.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+      </details>
 
       <div class="form-actions">
         <button type="submit" class="btn btn-teal">Save changes</button>
-        <a href="{% url 'order_detail' pk=order.pk %}" class="btn btn-line">Cancel</a>
+        <a href="{% url 'order_detail' order.pk %}" class="btn btn-line">Cancel</a>
       </div>
     </form>
   </div>

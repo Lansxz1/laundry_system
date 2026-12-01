@@ -1,11 +1,30 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from .models import Customer, Service, Order, Payment, Release
+
+User = get_user_model()
+PASSWORD = 'Laundry#Sign7Up'
+
+
+class ManagerTestCase(TestCase):
+    """Every manager page needs a signed-in manager."""
+
+    def setUp(self):
+        self.manager = User.objects.create_user('boss', password=PASSWORD, is_staff=True)
+        self.client.force_login(self.manager)
+
+
+def make_customer_user(username='ana', name='Ana Cruz', phone='09170000001'):
+    """A customer who can sign in, with the customer record that belongs to them."""
+    user = User.objects.create_user(username, password=PASSWORD, first_name=name)
+    customer = Customer.objects.create(user=user, name=name, phone=phone)
+    return user, customer
 
 
 def make_order(weight='6.5', rate='50', hours=24):
@@ -24,7 +43,7 @@ def pay_in_full(order, amount=None):
     )
 
 
-class CustomerTests(TestCase):
+class CustomerTests(ManagerTestCase):
     """UT-01 to UT-03, UT-15."""
 
     def test_register_customer(self):
@@ -65,7 +84,7 @@ class CustomerTests(TestCase):
         self.assertTrue(Customer.objects.filter(pk=order.customer.pk).exists())
 
 
-class ServiceTests(TestCase):
+class ServiceTests(ManagerTestCase):
     """UT-04 to UT-07."""
 
     def test_add_service(self):
@@ -116,10 +135,11 @@ class ServiceTests(TestCase):
         self.assertFalse(Service.objects.filter(pk=service.pk).exists())
 
 
-class OrderTests(TestCase):
+class OrderTests(ManagerTestCase):
     """UT-08 to UT-14 and the integration tests."""
 
     def setUp(self):
+        super().setUp()
         self.customer = Customer.objects.create(name='Juan Dela Cruz', phone='09171234567')
         self.service = Service.objects.create(name='Wash and Fold', price_per_kg=Decimal('50'))
 
@@ -233,7 +253,7 @@ class OrderTests(TestCase):
         self.assertTrue(Order.objects.filter(pk=order.pk).exists())
 
 
-class ProcessingTests(TestCase):
+class ProcessingTests(ManagerTestCase):
     """Lab 16 to 18: processing steps and the expected release date."""
 
     def test_expected_release_date_is_calculated_from_the_service(self):
@@ -307,10 +327,11 @@ class ProcessingTests(TestCase):
         self.assertEqual(order.weight_kg, Decimal('6.50'))
 
 
-class PaymentTests(TestCase):
+class PaymentTests(ManagerTestCase):
     """Lab 19 to 22: billing, payment, validation and receipt."""
 
     def setUp(self):
+        super().setUp()
         self.order = make_order()  # 6.5 kg at 50 = 325.00
         self.url = reverse('payment_create', args=[self.order.pk])
 
@@ -410,10 +431,11 @@ class PaymentTests(TestCase):
         self.assertEqual(self.order.balance_due, Decimal('50.00'))
 
 
-class ReleaseTests(TestCase):
+class ReleaseTests(ManagerTestCase):
     """Lab 23 to 25: release validation and confirmation."""
 
     def setUp(self):
+        super().setUp()
         self.order = make_order()
         self.url = reverse('release_create', args=[self.order.pk])
         self.good = {
@@ -502,7 +524,7 @@ class ReleaseTests(TestCase):
         self.assertContains(response, release.release_number)
 
 
-class OrderPagesTests(TestCase):
+class OrderPagesTests(ManagerTestCase):
     def test_order_detail_page_opens(self):
         order = make_order()
         response = self.client.get(reverse('order_detail', args=[order.pk]))
@@ -517,10 +539,11 @@ class OrderPagesTests(TestCase):
         self.assertContains(response, order.order_number[-4:])
 
 
-class ReportTests(TestCase):
+class ReportTests(ManagerTestCase):
     """Lab 26 to 31."""
 
     def setUp(self):
+        super().setUp()
         self.order = make_order()
         pay_in_full(self.order, '500')
 
@@ -589,3 +612,293 @@ class ReportTests(TestCase):
         self.assertEqual(data['ready'], 1)
         self.assertEqual(data['unpaid_count'], 1)
         self.assertEqual(data['popular'][0]['orders'], 2)
+
+
+# ======================================================================
+# Roles: managers and customers
+# ======================================================================
+
+MANAGER_PAGES = ['dashboard', 'order_list', 'order_create', 'customer_list', 'customer_create',
+                 'service_list', 'service_create', 'reports_home', 'report_daily', 'report_revenue']
+
+
+class AccessTests(TestCase):
+    """Visitors, customers and managers each see only their own pages."""
+
+    def setUp(self):
+        self.user, self.customer = make_customer_user()
+        self.order = make_order()
+
+    def test_visitor_is_sent_to_the_login_page(self):
+        for name in MANAGER_PAGES:
+            response = self.client.get(reverse(name))
+            self.assertRedirects(response, f"{reverse('login')}?next={reverse(name)}")
+
+    def test_visitor_cannot_open_the_customer_portal(self):
+        response = self.client.get(reverse('portal_home'))
+        self.assertRedirects(response, f"{reverse('login')}?next={reverse('portal_home')}")
+
+    def test_customer_gets_a_403_on_every_manager_page(self):
+        self.client.force_login(self.user)
+        for name in MANAGER_PAGES:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+
+    def test_customer_gets_a_403_on_manager_pages_of_one_order(self):
+        self.client.force_login(self.user)
+        pk = self.order.pk
+        for name in ('order_detail', 'order_update', 'order_delete', 'record_weight', 'update_pricing_status',
+                     'order_cancel', 'order_bill', 'payment_create', 'release_create'):
+            self.assertEqual(self.client.get(reverse(name, args=[pk])).status_code, 403, name)
+
+    def test_customer_cannot_run_manager_actions(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse('order_advance', args=[self.order.pk]))
+        self.client.post(reverse('payment_create', args=[self.order.pk]),
+                         {'payment_method': 'CASH', 'amount_paid': '100', 'reference_no': ''})
+        self.client.post(reverse('order_delete', args=[self.order.pk]))
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'RECEIVED')
+        self.assertEqual(Payment.objects.count(), 0)
+        self.assertTrue(Order.objects.filter(pk=self.order.pk).exists())
+
+    def test_manager_is_sent_from_the_portal_to_the_dashboard(self):
+        manager = User.objects.create_user('boss', password=PASSWORD, is_staff=True)
+        self.client.force_login(manager)
+        response = self.client.get(reverse('portal_home'))
+        self.assertRedirects(response, reverse('dashboard'))
+
+    def test_manager_can_open_manager_pages(self):
+        manager = User.objects.create_user('boss', password=PASSWORD, is_staff=True)
+        self.client.force_login(manager)
+        for name in MANAGER_PAGES:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+
+
+class LoginTests(TestCase):
+    def setUp(self):
+        self.manager = User.objects.create_user('boss', password=PASSWORD, is_staff=True)
+        self.user, self.customer = make_customer_user()
+
+    def test_manager_lands_on_the_dashboard(self):
+        response = self.client.post(reverse('login'), {'username': 'boss', 'password': PASSWORD})
+        self.assertRedirects(response, reverse('dashboard'))
+
+    def test_customer_lands_on_the_portal(self):
+        response = self.client.post(reverse('login'), {'username': 'ana', 'password': PASSWORD})
+        self.assertRedirects(response, reverse('portal_home'))
+
+    def test_wrong_password_is_refused(self):
+        response = self.client.post(reverse('login'), {'username': 'ana', 'password': 'nope'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(reverse('portal_home')).status_code, 302)  # still signed out
+
+    def test_the_page_you_asked_for_is_opened_after_login(self):
+        response = self.client.post(reverse('login'), {
+            'username': 'boss', 'password': PASSWORD, 'next': reverse('order_list'),
+        })
+        self.assertRedirects(response, reverse('order_list'))
+
+    def test_a_link_to_another_website_is_ignored(self):
+        response = self.client.post(reverse('login'), {
+            'username': 'boss', 'password': PASSWORD, 'next': 'https://evil.example/steal',
+        })
+        self.assertRedirects(response, reverse('dashboard'))
+
+    def test_signed_in_users_skip_the_login_page(self):
+        self.client.force_login(self.user)
+        self.assertRedirects(self.client.get(reverse('login')), reverse('portal_home'))
+
+    def test_logout_needs_a_post_and_ends_the_session(self):
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+        response = self.client.post(reverse('logout'))
+        self.assertRedirects(response, reverse('home'))
+        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 302)
+
+
+class SignUpTests(TestCase):
+    data = {
+        'name': 'Maria Santos', 'phone': '09171112222', 'email': '',
+        'username': 'maria', 'password1': PASSWORD, 'password2': PASSWORD,
+    }
+
+    def test_sign_up_creates_a_customer_account_and_signs_in(self):
+        response = self.client.post(reverse('signup'), self.data)
+        self.assertRedirects(response, reverse('portal_home'))
+        user = User.objects.get(username='maria')
+        self.assertFalse(user.is_staff)
+        customer = Customer.objects.get(user=user)
+        self.assertEqual(customer.name, 'Maria Santos')
+        self.assertEqual(customer.phone, '09171112222')
+
+    def test_nobody_can_sign_up_as_a_manager(self):
+        self.client.post(reverse('signup'), dict(self.data, is_staff='on', is_superuser='on'))
+        user = User.objects.get(username='maria')
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+    def test_passwords_must_match(self):
+        response = self.client.post(reverse('signup'), dict(self.data, password2='different'))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username='maria').exists())
+
+    def test_username_must_be_free(self):
+        User.objects.create_user('maria', password=PASSWORD)
+        response = self.client.post(reverse('signup'), self.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Customer.objects.count(), 0)
+
+    def test_phone_number_is_checked(self):
+        response = self.client.post(reverse('signup'), dict(self.data, phone='abc'))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username='maria').exists())
+
+
+class PortalTests(TestCase):
+    """What a customer can do, and only with their own records."""
+
+    def setUp(self):
+        self.user, self.customer = make_customer_user('ana', 'Ana Cruz', '09170000001')
+        self.other_user, self.other = make_customer_user('ben', 'Ben Reyes', '09170000002')
+        self.service = Service.objects.create(name='Wash and Fold', price_per_kg=Decimal('50'))
+        self.mine = Order.objects.create(customer=self.customer, service=self.service, weight_kg=Decimal('6.5'))
+        self.theirs = Order.objects.create(customer=self.other, service=self.service)
+        self.client.force_login(self.user)
+
+    def test_customer_sees_only_their_own_orders(self):
+        response = self.client.get(reverse('portal_home'))
+        self.assertContains(response, self.mine.order_number)
+        self.assertNotContains(response, self.theirs.order_number)
+
+    def test_customer_cannot_open_someone_elses_order(self):
+        for name in ('my_order_detail', 'my_bill'):
+            self.assertEqual(self.client.get(reverse(name, args=[self.theirs.pk])).status_code, 404, name)
+
+    def test_customer_cannot_cancel_someone_elses_order(self):
+        response = self.client.post(reverse('my_order_cancel', args=[self.theirs.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.theirs.refresh_from_db()
+        self.assertEqual(self.theirs.status, 'RECEIVED')
+
+    def test_customer_can_see_their_order_and_bill(self):
+        self.assertContains(self.client.get(reverse('my_order_detail', args=[self.mine.pk])), self.mine.order_number)
+        self.assertContains(self.client.get(reverse('my_bill', args=[self.mine.pk])), '325.00')
+
+    def test_customer_can_open_their_receipt_but_not_anothers(self):
+        mine = pay_in_full(self.mine)
+        theirs_order = Order.objects.create(customer=self.other, service=self.service, weight_kg=Decimal('2'))
+        theirs = pay_in_full(theirs_order)
+        self.assertEqual(self.client.get(reverse('my_receipt', args=[mine.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('my_receipt', args=[theirs.pk])).status_code, 404)
+
+    def test_customer_can_request_laundry(self):
+        response = self.client.post(reverse('my_order_create'), {
+            'service': self.service.pk, 'special_instructions': 'Cold wash please',
+        })
+        order = Order.objects.exclude(pk__in=[self.mine.pk, self.theirs.pk]).get()
+        self.assertRedirects(response, reverse('my_order_detail', args=[order.pk]))
+        self.assertEqual(order.customer, self.customer)
+        self.assertEqual(order.status, 'RECEIVED')
+
+    def test_customer_cannot_choose_an_inactive_service(self):
+        hidden = Service.objects.create(name='Retired', price_per_kg=Decimal('10'), is_active=False)
+        response = self.client.post(reverse('my_order_create'), {'service': hidden.pk, 'special_instructions': ''})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Order.objects.count(), 2)
+
+    def test_customer_cannot_choose_another_customer(self):
+        self.client.post(reverse('my_order_create'), {
+            'service': self.service.pk, 'special_instructions': '', 'customer': self.other.pk,
+        })
+        self.assertEqual(Order.objects.filter(customer=self.other).count(), 1)  # only the original one
+
+    def test_customer_can_cancel_an_order_that_was_not_handled_yet(self):
+        response = self.client.post(reverse('my_order_cancel', args=[self.mine.pk]))
+        self.assertRedirects(response, reverse('my_order_detail', args=[self.mine.pk]))
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.status, 'CANCELLED')
+
+    def test_customer_cannot_cancel_after_the_shop_started(self):
+        self.mine.set_status('WASHING')
+        self.client.post(reverse('my_order_cancel', args=[self.mine.pk]))
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.status, 'WASHING')
+
+    def test_cancel_needs_a_post(self):
+        self.assertEqual(self.client.get(reverse('my_order_cancel', args=[self.mine.pk])).status_code, 405)
+
+    def test_customer_can_update_their_details(self):
+        response = self.client.post(reverse('my_profile'), {
+            'name': 'Ana Cruz', 'phone': '09175550000', 'email': '', 'address': 'Bayombong',
+        })
+        self.assertRedirects(response, reverse('my_profile'))
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.phone, '09175550000')
+
+    def test_bad_phone_number_is_refused(self):
+        response = self.client.post(reverse('my_profile'), {'name': 'Ana Cruz', 'phone': 'abc', 'email': '', 'address': ''})
+        self.assertEqual(response.status_code, 200)
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.phone, '09170000001')
+
+    def test_account_without_a_customer_record_gets_one(self):
+        user = User.objects.create_user('newbie', password=PASSWORD)
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(reverse('portal_home')).status_code, 200)
+        self.assertTrue(Customer.objects.filter(user=user).exists())
+
+
+class PublicPageTests(TestCase):
+    def test_service_menu_lists_only_active_services(self):
+        Service.objects.create(name='Wash and Fold', price_per_kg=Decimal('50'))
+        Service.objects.create(name='Retired Service', price_per_kg=Decimal('10'), is_active=False)
+        response = self.client.get(reverse('service_menu'))
+        self.assertContains(response, 'Wash and Fold')
+        self.assertNotContains(response, 'Retired Service')
+
+    def test_home_page_changes_with_the_role(self):
+        self.assertContains(self.client.get(reverse('home')), 'Create an account')
+        user, _ = make_customer_user()
+        self.client.force_login(user)
+        self.assertContains(self.client.get(reverse('home')), 'Request laundry')
+        manager = User.objects.create_user('boss', password=PASSWORD, is_staff=True)
+        self.client.force_login(manager)
+        self.assertContains(self.client.get(reverse('home')), 'Open dashboard')
+
+    def test_manager_menu_is_not_shown_to_customers(self):
+        user, _ = make_customer_user()
+        self.client.force_login(user)
+        response = self.client.get(reverse('portal_home'))
+        self.assertNotContains(response, reverse('dashboard'))
+        self.assertNotContains(response, reverse('report_revenue'))
+
+
+class LinkAccountTests(ManagerTestCase):
+    """A manager can link a walk-in customer to a sign-in account."""
+
+    def test_manager_links_an_account_to_a_customer(self):
+        user = User.objects.create_user('walkin', password=PASSWORD)
+        customer = Customer.objects.create(name='Walk In', phone='09170000009')
+        response = self.client.post(reverse('customer_update', args=[customer.pk]), {
+            'name': 'Walk In', 'phone': '09170000009', 'email': '', 'address': '', 'user': user.pk,
+        })
+        self.assertRedirects(response, reverse('customer_detail', args=[customer.pk]))
+        customer.refresh_from_db()
+        self.assertEqual(customer.user, user)
+
+    def test_an_account_cannot_belong_to_two_customers(self):
+        user, _ = make_customer_user()
+        other = Customer.objects.create(name='Someone Else', phone='09170000008')
+        response = self.client.post(reverse('customer_update', args=[other.pk]), {
+            'name': 'Someone Else', 'phone': '09170000008', 'email': '', 'address': '', 'user': user.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        other.refresh_from_db()
+        self.assertIsNone(other.user)
+
+    def test_manager_accounts_cannot_be_linked_to_customers(self):
+        customer = Customer.objects.create(name='Walk In', phone='09170000009')
+        response = self.client.post(reverse('customer_update', args=[customer.pk]), {
+            'name': 'Walk In', 'phone': '09170000009', 'email': '', 'address': '', 'user': self.manager.pk,
+        })
+        self.assertEqual(response.status_code, 200)

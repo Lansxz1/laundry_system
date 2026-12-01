@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Order {{ order.order_number }} - Laundry System{% endblock %}
+
+{% block content %}
+<a href="{% url 'portal_home' %}" class="crumb">&larr; My orders</a>
+
+<div class="page-head">
+  <div>
+    <h1>{{ order.order_number }}</h1>
+    <p>
+      <span class="status status-{{ order.status|lower }}">{{ order.get_status_display }}</span>
+      <span class="status status-{{ order.payment_label|slugify }} ms-3">{{ order.payment_label }}</span>
+    </p>
+  </div>
+</div>
+
+<div class="panel panel-pad summary">
+  <div>
+    <div class="k">Service</div>
+    <div class="v">{{ order.service.name }}</div>
+    <div class="note">{% if order.has_weight %}{{ order.weight_kg }} kg{% else %}Not weighed yet{% endif %}</div>
+  </div>
+  <div>
+    <div class="k">Total</div>
+    <div class="v">{% if order.total_price %}₱{{ order.total_price|floatformat:"2g" }}{% else %}Not priced yet{% endif %}</div>
+    <div class="note">Balance ₱{{ balance|floatformat:"2g" }}</div>
+  </div>
+  <div>
+    <div class="k">Expected ready</div>
+    <div class="v">{% if order.expected_release_date %}{{ order.expected_release_date|date:"M d, h:i A" }}{% else %}--{% endif %}</div>
+  </div>
+</div>
+
+<div class="notice-soft">
+  {% if order.status == 'RECEIVED' %}We have your request. Bring your laundry in so we can weigh it and set the price.
+  {% elif order.status == 'READY_FOR_RELEASE' %}Your laundry is ready for pickup.{% if balance %} Please pay the balance of ₱{{ balance|floatformat:"2g" }} at the shop.{% endif %}
+  {% elif order.status == 'RELEASED' %}Your laundry was collected. Thank you!
+  {% elif order.status == 'CANCELLED' %}This request was cancelled.
+  {% else %}We are working on your laundry.{% endif %}
+</div>
+
+<details class="fold">
+  <summary>Progress <span class="count">{{ logs|length }}</span></summary>
+  <div class="fold-body">
+    <ul class="timeline">
+      {% for log in logs %}
+      <li>
+        <span class="status status-{{ log.to_status|lower }}">{{ log.to_label }}</span>
+        <span class="muted">{{ log.changed_at|date:"M d, h:i A" }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</details>
+
+<details class="fold">
+  <summary>Bill and payments <span class="count">{{ payments|length }}</span></summary>
+  <div class="fold-body">
+    <p><a href="{% url 'my_bill' order.pk %}" class="row-link">Open the bill</a></p>
+    <div class="table-responsive">
+      <table class="table data-table">
+        <tbody>
+          {% for payment in payments %}
+          <tr>
+            <td class="strong">{{ payment.receipt_number }}</td>
+            <td>{{ payment.payment_date|date:"M d, h:i A" }}</td>
+            <td class="num text-end">₱{{ payment.amount_applied|floatformat:"2g" }}</td>
+            <td class="text-end"><a href="{% url 'my_receipt' payment.pk %}" class="row-link">Receipt</a></td>
+          </tr>
+          {% empty %}
+          <tr><td class="empty">No payments yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+
+{% if can_cancel %}
+<details class="fold">
+  <summary>Cancel this request</summary>
+  <div class="fold-body">
+    <p class="muted">You can cancel until the shop starts working on your laundry.</p>
+    <form method="post" action="{% url 'my_order_cancel' order.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-red">Cancel request</button>
+    </form>
+  </div>
+</details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}My orders - Laundry System{% endblock %}
+
+{% block content %}
+{% include '_banner.html' with slot='portal' %}
+
+<div class="page-head">
+  <div>
+    <h1>Hello, {{ customer.name }}</h1>
+    <p>Your laundry orders.</p>
+  </div>
+  <div class="head-actions">
+    <a href="{% url 'my_order_create' %}" class="btn btn-teal">Request laundry</a>
+  </div>
+</div>
+
+{% if not customer.phone %}
+<div class="notice-soft">Please add your phone number in <a href="{% url 'my_profile' %}">My details</a> so the shop can reach you.</div>
+{% endif %}
+
+{% if ready %}
+<div class="notice-soft">
+  Ready for pickup:
+  {% for order in ready %}<a href="{% url 'my_order_detail' order.pk %}">{{ order.order_number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr><th>Order</th><th>Status</th><th class="text-end">Total</th></tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td class="strong"><a href="{% url 'my_order_detail' order.pk %}">{{ order.order_number }}</a><span class="sub">{{ order.service.name }}</span></td>
+          <td><span class="status status-{{ order.status|lower }}">{{ order.get_status_display }}</span></td>
+          <td class="strong num text-end">{% if order.total_price %}₱{{ order.total_price|floatformat:"2g" }}{% else %}<span class="muted">Not priced yet</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="3" class="empty">You have no orders yet. <a href="{% url 'my_order_create' %}">Request laundry service.</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

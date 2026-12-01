@@ -5,13 +5,24 @@
 {% block content %}
 <div class="confirm">
   <div class="panel panel-pad">
-    <h1 class="h3 mb-2">Delete "{{ service.name }}"?</h1>
-    <p class="muted">This removes the service and can't be undone.</p>
-    <form method="post" class="form-actions">
-      {% csrf_token %}
-      <button type="submit" class="btn btn-red">Delete service</button>
-      <a href="{% url 'service_list' %}" class="btn btn-line">Keep it</a>
-    </form>
+    {% if blocked %}
+      <h1 class="h3 mb-3">"{{ service.name }}" can’t be deleted</h1>
+      <div class="notice">
+        This service is used by {{ order_count }} order{{ order_count|pluralize }}. To stop offering it, edit the service and untick Active.
+      </div>
+      <div class="form-actions">
+        <a href="{% url 'service_update' service.pk %}" class="btn btn-teal">Edit service</a>
+        <a href="{% url 'service_list' %}" class="btn btn-line">Back to services</a>
+      </div>
+    {% else %}
+      <h1 class="h3 mb-2">Delete "{{ service.name }}"?</h1>
+      <p class="muted">This removes the service and can’t be undone.</p>
+      <form method="post" class="form-actions">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-red">Delete service</button>
+        <a href="{% url 'service_list' %}" class="btn btn-line">Keep it</a>
+      </form>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -12,12 +12,14 @@
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/modules.css' %}">
+  <link rel="stylesheet" href="{% static 'css/minimal.css' %}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 
   <header class="site-header">
     <div class="container">
-      <nav class="navbar navbar-expand-lg nav-pill">
+      <nav class="navbar navbar-expand-xl nav-pill">
         <a class="navbar-brand" href="{% url 'home' %}">
           <img src="{% static 'images/logo.png' %}" alt="" class="brand-logo">
           <span>Laundry System</span>
@@ -28,24 +30,39 @@
         <div class="collapse navbar-collapse" id="navbarNav">
           {% with p=request.path %}
           <ul class="navbar-nav mx-auto">
-            <li class="nav-item">
-              <a class="nav-link {% if p|slice:':10' == '/dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if p|slice:':7' == '/orders' or p|slice:':9' == '/payments' or p|slice:':9' == '/releases' %}active{% endif %}" href="{% url 'order_list' %}">Orders</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if p|slice:':10' == '/customers' %}active{% endif %}" href="{% url 'customer_list' %}">Customers</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if p|slice:':9' == '/services' %}active{% endif %}" href="{% url 'service_list' %}">Services</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if p|slice:':8' == '/reports' %}active{% endif %}" href="{% url 'reports_home' %}">Reports</a>
-            </li>
+            {% if user.is_authenticated and user.is_staff %}
+              <li class="nav-item"><a class="nav-link {% if p|slice:':10' == '/dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a></li>
+              <li class="nav-item"><a class="nav-link {% if p|slice:':7' == '/orders' or p|slice:':9' == '/payments' or p|slice:':9' == '/releases' %}active{% endif %}" href="{% url 'order_list' %}">Orders</a></li>
+              <li class="nav-item"><a class="nav-link {% if p|slice:':10' == '/customers' %}active{% endif %}" href="{% url 'customer_list' %}">Customers</a></li>
+              <li class="nav-item"><a class="nav-link {% if p|slice:':9' == '/services' %}active{% endif %}" href="{% url 'service_list' %}">Services</a></li>
+              <li class="nav-item"><a class="nav-link {% if p|slice:':8' == '/reports' %}active{% endif %}" href="{% url 'reports_home' %}">Reports</a></li>
+            {% elif user.is_authenticated %}
+              <li class="nav-item"><a class="nav-link {% if p == '/my/' or p|slice:':11' == '/my/orders/' or p|slice:':13' == '/my/payments/' %}active{% endif %}" href="{% url 'portal_home' %}">My orders</a></li>
+              <li class="nav-item"><a class="nav-link {% if p|slice:':13' == '/our-services' %}active{% endif %}" href="{% url 'service_menu' %}">Services</a></li>
+              <li class="nav-item"><a class="nav-link {% if p|slice:':11' == '/my/profile' %}active{% endif %}" href="{% url 'my_profile' %}">My details</a></li>
+            {% else %}
+              <li class="nav-item"><a class="nav-link {% if p|slice:':13' == '/our-services' %}active{% endif %}" href="{% url 'service_menu' %}">Services</a></li>
+            {% endif %}
           </ul>
           {% endwith %}
-          <a href="{% url 'order_create' %}" class="btn btn-teal btn-round mt-2 mt-lg-0">New order</a>
+
+          <div class="nav-actions">
+            {% if user.is_authenticated %}
+              <span class="nav-user">{% if user.is_staff %}Manager{% else %}{{ user.first_name|default:user.username }}{% endif %}</span>
+              {% if user.is_staff %}
+                <a href="{% url 'order_create' %}" class="btn btn-teal btn-round">New order</a>
+              {% else %}
+                <a href="{% url 'my_order_create' %}" class="btn btn-teal btn-round">Request laundry</a>
+              {% endif %}
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-line btn-round">Sign out</button>
+              </form>
+            {% else %}
+              <a href="{% url 'login' %}" class="btn btn-line btn-round">Sign in</a>
+              <a href="{% url 'signup' %}" class="btn btn-teal btn-round">Create account</a>
+            {% endif %}
+          </div>
         </div>
       </nav>
     </div>

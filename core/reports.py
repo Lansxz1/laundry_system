@@ -98,7 +98,16 @@ def dashboard_data():
     for row in popular_rows:
         row['pct'] = int(row['orders'] / top_orders * 100) if top_orders else 0
 
+    # the short list for the dashboard: ready for pickup, or late
+    ready_orders = list(
+        Order.objects.filter(status='READY_FOR_RELEASE').select_related('customer', 'service').order_by('ready_at')
+    )
+    attention = [(o, 'Ready for release') for o in ready_orders]
+    ready_ids = {o.pk for o in ready_orders}
+    attention += [(o, 'Past expected release date') for o in due if o.pk not in ready_ids]
+
     return {
+        'attention': attention[:8],
         'today': today,
         'customers': Customer.objects.count(),
         'orders_today': Order.objects.filter(date_received__date=today).count(),

@@ -1,15 +1,104 @@
 from datetime import timedelta
 
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+from django.core.validators import RegexValidator
 from django.utils import timezone
 
 from .models import Customer, Service, Order, Payment, Release
 
+User = get_user_model()
+
+phone_validator = RegexValidator(
+    r'^[0-9+\-\s()]{7,15}$',
+    'Enter a valid phone number, for example 09171234567.',
+)
+
 
 class CustomerForm(forms.ModelForm):
+    """Used by managers."""
+
     class Meta:
         model = Customer
-        fields = '__all__'
+        fields = ['name', 'phone', 'email', 'address', 'user']
+        labels = {'user': 'Linked account'}
+        help_texts = {'user': 'Optional. Lets this customer sign in and see their own orders.'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # only customer accounts that are not linked to another customer yet
+        taken = Customer.objects.exclude(pk=self.instance.pk).exclude(user__isnull=True).values_list('user_id', flat=True)
+        self.fields['user'].queryset = User.objects.filter(is_staff=False).exclude(pk__in=list(taken))
+        self.fields['user'].required = False
+        self.fields['user'].empty_label = 'No account'
+
+
+class SignUpForm(UserCreationForm):
+    """A new customer creates their own account."""
+    name = forms.CharField(max_length=100, label='Full name')
+    phone = forms.CharField(max_length=15, label='Phone number', validators=[phone_validator])
+    email = forms.EmailField(required=False, label='Email (optional)')
+
+    field_order = ['name', 'phone', 'email', 'username', 'password1', 'password2']
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ('username',)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # keep the page short and friendly
+        self.fields['username'].help_text = 'Letters and numbers only. You will use this to sign in.'
+        self.fields['password1'].help_text = 'At least 8 characters.'
+        self.fields['password2'].help_text = ''
+        self.fields['password2'].label = 'Repeat password'
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.first_name = self.cleaned_data['name'][:150]
+        user.email = self.cleaned_data.get('email') or ''
+        user.is_staff = False
+        if commit:
+            user.save()
+            Customer.objects.create(
+                user=user,
+                name=self.cleaned_data['name'],
+                phone=self.cleaned_data['phone'],
+                email=self.cleaned_data.get('email') or None,
+            )
+        return user
+
+
+class ProfileForm(forms.ModelForm):
+    """A customer edits their own details."""
+
+    class Meta:
+        model = Customer
+        fields = ['name', 'phone', 'email', 'address']
+        widgets = {'address': forms.Textarea(attrs={'rows': 2})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['phone'].validators.append(phone_validator)
+
+
+class CustomerOrderForm(forms.ModelForm):
+    """A customer asks for laundry service."""
+
+    class Meta:
+        model = Order
+        fields = ['service', 'special_instructions']
+        labels = {
+            'service': 'Service',
+            'special_instructions': 'Anything we should know? (optional)',
+        }
+        widgets = {'special_instructions': forms.Textarea(attrs={'rows': 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['service'].queryset = Service.objects.filter(is_active=True)
+        self.fields['service'].empty_label = 'Choose a service'
 
 
 class ServiceForm(forms.ModelForm):

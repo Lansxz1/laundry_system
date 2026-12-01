@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}New order - Laundry System{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit order{% else %}New order{% endif %} - Laundry System{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>New order</h1>
-    <p>Choose the customer and service. Weight and price come after the laundry is weighed.</p>
+    <h1>{% if form.instance.pk %}Edit order{% else %}New order{% endif %}</h1>
+    <p>{% if form.instance.pk %}The price updates automatically.{% else %}Weight and price come after the laundry is weighed.{% endif %}</p>
   </div>
 </div>
 
@@ -17,20 +17,33 @@
       {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
 
       {% for field in form %}
-      <div class="field {% if field.field.widget.input_type == 'checkbox' %}check-field{% endif %}">
-        {% if field.field.widget.input_type == 'checkbox' %}
-          {{ field }} {{ field.label_tag }}
-        {% else %}
+        {% if field.name != 'expected_release_date' %}
+        <div class="field">
           {{ field.label_tag }} {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
         {% endif %}
-        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-        {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
-      </div>
       {% endfor %}
 
+      <details class="fold fold-inline" {% if form.expected_release_date.errors %}open{% endif %}>
+        <summary>Set the release date myself</summary>
+        <div class="fold-body">
+          <div class="field">
+            {{ form.expected_release_date.label_tag }} {{ form.expected_release_date }}
+            <div class="help">{{ form.expected_release_date.help_text }}</div>
+            {% for error in form.expected_release_date.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+      </details>
+
       <div class="form-actions">
-        <button type="submit" class="btn btn-teal">Save order</button>
-        <a href="{% url 'order_list' %}" class="btn btn-line">Cancel</a>
+        <button type="submit" class="btn btn-teal">{% if form.instance.pk %}Save changes{% else %}Create order{% endif %}</button>
+        {% if form.instance.pk %}
+          <a href="{% url 'order_detail' form.instance.pk %}" class="btn btn-line">Cancel</a>
+        {% else %}
+          <a href="{% url 'order_list' %}" class="btn btn-line">Cancel</a>
+        {% endif %}
       </div>
     </form>
   </div>

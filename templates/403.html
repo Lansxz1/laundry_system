@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Not allowed - Laundry System{% endblock %}
+
+{% block content %}
+<div class="confirm">
+  <div class="panel panel-pad">
+    <h1 class="h3 mb-2">This page is for managers</h1>
+    <p class="muted">Your account does not have access to it.</p>
+    <div class="form-actions">
+      {% if user.is_authenticated %}
+        <a href="{% url 'portal_home' %}" class="btn btn-teal">Go to my orders</a>
+      {% endif %}
+      <a href="{% url 'home' %}" class="btn btn-line">Home page</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

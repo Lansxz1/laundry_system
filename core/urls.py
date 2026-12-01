@@ -3,6 +3,23 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('our-services/', views.service_menu, name='service_menu'),
+
+    # Sign in
+    path('accounts/login/', views.login_view, name='login'),
+    path('accounts/signup/', views.signup_view, name='signup'),
+    path('accounts/logout/', views.logout_view, name='logout'),
+
+    # Customer portal
+    path('my/', views.portal_home, name='portal_home'),
+    path('my/orders/new/', views.my_order_create, name='my_order_create'),
+    path('my/orders/<int:pk>/', views.my_order_detail, name='my_order_detail'),
+    path('my/orders/<int:pk>/cancel/', views.my_order_cancel, name='my_order_cancel'),
+    path('my/orders/<int:pk>/bill/', views.my_bill, name='my_bill'),
+    path('my/payments/<int:pk>/receipt/', views.my_receipt, name='my_receipt'),
+    path('my/profile/', views.my_profile, name='my_profile'),
+
+    # Manager pages
     path('dashboard/', views.dashboard, name='dashboard'),
 
     # Customers
