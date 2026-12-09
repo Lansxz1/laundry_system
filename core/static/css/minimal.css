@@ -235,3 +235,34 @@
   .svc-grid { grid-template-columns: 1fr; }
   .slot-banner { height: 110px; }
 }
+/* Messages, action buttons and section counts */
+.flash {
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius);
+  border: 1px solid #b9dde3;
+  border-left: 5px solid var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+.flash-error { background: #fbeceb; border-color: #eccac9; border-left-color: var(--red); color: #8f3532; }
+
+/* keep the number beside its title */
+.fold > summary .count { margin-right: auto; background: var(--teal-soft); color: var(--teal-dark); border-radius: 999px; padding: 0 0.6rem; }
+
+.quick-links, .more-actions { gap: 0.6rem; }
+.quick-links a, .more-actions a, .fold-inline > summary {
+  display: inline-block;
+  padding: 0.45rem 1rem;
+  border: 1px solid #c0d3d9;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--teal-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.quick-links a:hover, .more-actions a:hover, .fold-inline > summary:hover { border-color: var(--teal); background: var(--teal-soft); text-decoration: none; }
+.more-actions a.row-link-danger { color: var(--red); border-color: #e6c3c2; }
+.more-actions a.row-link-danger:hover { background: #fbeceb; border-color: var(--red); }

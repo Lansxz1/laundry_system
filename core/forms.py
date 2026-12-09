@@ -149,7 +149,12 @@ class OrderPricingForm(forms.ModelForm):
             'Normally use the Next step button on the order page. '
             'Releasing and cancelling are separate actions.'
         )
-
+    def clean_status(self):
+        status = self.cleaned_data.get('status')
+        if status == 'READY_FOR_RELEASE' and not self.instance.has_weight:
+            raise forms.ValidationError('Record the weight before marking the order ready for release.')
+        return status
+        
     def clean_additional_charge(self):
         value = self.cleaned_data.get('additional_charge')
         if value is not None and value < 0:

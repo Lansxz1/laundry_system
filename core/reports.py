@@ -207,9 +207,6 @@ def revenue_report(start, end):
         'unpaid_total': sum((o.balance_due for o in unpaid), ZERO),
     }
 
-
-# ---------- Lab 29: customers ----------
-
 def customer_report(start, end):
     orders = list(
         Order.objects.filter(date_received__date__gte=start, date_received__date__lte=end)
@@ -236,9 +233,6 @@ def customer_report(start, end):
         'rows': rows,
         'spent_total': sum((r['spent'] for r in rows), ZERO),
     }
-
-
-# ---------- Lab 30: service performance ----------
 
 def service_report(start, end):
     orders = list(
