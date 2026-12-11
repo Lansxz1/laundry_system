@@ -18,7 +18,6 @@ def to_decimal(value):
 
 
 class Customer(models.Model):
-    # Optional sign-in account. A customer with an account can log in and see their own orders.
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -44,7 +43,6 @@ class Service(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(0.00)]
     )
-    # Lab 18: estimated processing time, used to calculate the expected release date
     processing_hours = models.PositiveIntegerField(
         default=24,
         validators=[MinValueValidator(1)],
@@ -57,7 +55,6 @@ class Service(models.Model):
 
 
 class Order(models.Model):
-    # Task 5 / Lab 16: Complete status tracking pipeline
     STATUS_CHOICES = [
         ('RECEIVED', 'Received'),
         ('WEIGHED', 'Weighed'),
@@ -73,7 +70,6 @@ class Order(models.Model):
     FINAL_STATUSES = ('RELEASED', 'CANCELLED')
     PROCESSING_STATUSES = ('WASHING', 'DRYING', 'FOLDING')
 
-    # Lab 17: the next step staff can take from each status (status -> (new status, button label))
     PROCESS_ACTIONS = {
         'PRICED': ('CONFIRMED', 'Confirm order'),
         'CONFIRMED': ('WASHING', 'Start washing'),
@@ -112,7 +108,7 @@ class Order(models.Model):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._loaded_status = self.status  # used to log status changes
+        self._loaded_status = self.status  
 
     def refresh_from_db(self, *args, **kwargs):
         super().refresh_from_db(*args, **kwargs)
@@ -135,7 +131,7 @@ class Order(models.Model):
         self.total_price = total.quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
         return self.total_price
 
-    # ---------- payments ----------
+
     @property
     def paid_total(self):
         """Money received so far (change is not counted)."""
@@ -185,7 +181,7 @@ class Order(models.Model):
             self.is_paid = flag
             Order.objects.filter(pk=self.pk).update(is_paid=flag)
 
-    # ---------- processing ----------
+
     @property
     def has_weight(self):
         return to_decimal(self.weight_kg) > 0
@@ -220,7 +216,7 @@ class Order(models.Model):
             self.save()
 
     def save(self, *args, **kwargs):
-        # Task 4 / Lab 9: Auto unique order number generation (e.g., ORD-20261013-A1B2)
+   
         if not self.order_number:
             date_str = timezone.now().strftime("%Y%m%d")
             unique_id = str(uuid.uuid4().hex[:4]).upper()
@@ -228,12 +224,12 @@ class Order(models.Model):
 
         is_new = self.pk is None
 
-        # Lab 18: Order date + processing time = expected release date
+
         if not self.expected_release_date and self.service_id:
             base = self.date_received or timezone.now()
             self.expected_release_date = base + timedelta(hours=self.service.processing_hours)
 
-        # Task 5 / Lab 14: Automatic price calculation on save
+
         self.calculate_total()
 
         if not is_new:
@@ -287,7 +283,7 @@ class Payment(models.Model):
     ]
 
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name='payments')
-    amount_due = models.DecimalField(max_digits=10, decimal_places=2)  # balance before this payment
+    amount_due = models.DecimalField(max_digits=10, decimal_places=2)  
     amount_paid = models.DecimalField(
         max_digits=10, decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'))],
@@ -311,7 +307,7 @@ class Payment(models.Model):
         due = to_decimal(self.amount_due)
         applied = min(paid, due)
         self.amount_applied = applied.quantize(TWO_PLACES)
-        self.change = (paid - applied).quantize(TWO_PLACES)  # Lab 21: change is automatic
+        self.change = (paid - applied).quantize(TWO_PLACES) 
         self.status = 'PAID' if applied >= due else 'PARTIAL'
         super().save(*args, **kwargs)
         self.order.sync_paid_flag()

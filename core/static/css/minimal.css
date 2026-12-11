@@ -1,15 +1,3 @@
-/* ======================================================================
-   minimal.css  -  loaded after style.css
-   1. Picture slots        2. Home page photo        3. Calm, simple pages
-   4. Sign in pages        5. Customer portal        6. Navigation
-   ====================================================================== */
-
-
-/* ---------- 1. Picture slots ----------------------------------------
-   Every slot is a soft teal box. When you save a picture with the file
-   name shown in the box, it appears automatically and covers the hint.
-   To remove the hint text later, delete the data-hint="..." attribute. */
-
 .slot {
   position: relative;
   overflow: hidden;
@@ -47,9 +35,6 @@
 .slot-card      { height: 150px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 
 
-/* ---------- 2. Home page photo ---------------------------------------
-   Picture: core/static/images/hero.jpg
-   The top shows the picture at 70%. It fades into solid teal at the bottom. */
 
 .hero-photo {
   background: var(--teal);
@@ -88,7 +73,6 @@
 .hero-photo .container { z-index: 2; }
 
 
-/* ---------- 3. Calm, simple pages ------------------------------------ */
 
 .page { padding-top: 1.25rem; }
 
@@ -135,7 +119,6 @@
 .quick-links a { font-size: 0.9rem; font-weight: 600; }
 .hint { color: var(--muted); font-size: 0.9rem; margin: 0.9rem 0 0; }
 
-/* a closed-by-default section */
 .fold {
   background: var(--surface);
   border: 1px solid #e6eef0;
@@ -179,8 +162,6 @@
 .attention-reason { color: var(--muted); font-size: 0.88rem; }
 
 
-/* ---------- 4. Sign in pages ---------------------------------------- */
-
 .auth {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -200,8 +181,6 @@
 .auth-switch { margin: 1.25rem 0 0; color: var(--muted); font-size: 0.92rem; }
 
 
-/* ---------- 5. Customer portal and service menu ---------------------- */
-
 .svc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
 .svc-card { background: var(--surface); border: 1px solid #e6eef0; border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; }
 .svc-body { padding: 1.2rem 1.3rem 1.4rem; flex: 1; display: flex; flex-direction: column; }
@@ -211,7 +190,6 @@
 .svc-text { color: var(--text); font-size: 0.93rem; flex: 1; }
 
 
-/* ---------- 6. Navigation -------------------------------------------- */
 
 .nav-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .nav-actions form { margin: 0; }
@@ -235,7 +213,6 @@
   .svc-grid { grid-template-columns: 1fr; }
   .slot-banner { height: 110px; }
 }
-/* Messages, action buttons and section counts */
 .flash {
   padding: 0.85rem 1.1rem;
   margin-bottom: 1.25rem;
@@ -248,7 +225,6 @@
 }
 .flash-error { background: #fbeceb; border-color: #eccac9; border-left-color: var(--red); color: #8f3532; }
 
-/* keep the number beside its title */
 .fold > summary .count { margin-right: auto; background: var(--teal-soft); color: var(--teal-dark); border-radius: 999px; padding: 0 0.6rem; }
 
 .quick-links, .more-actions { gap: 0.6rem; }

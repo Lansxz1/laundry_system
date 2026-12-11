@@ -26,7 +26,6 @@ def dashboard(request):
     return render(request, 'dashboard.html', {'data': reports.dashboard_data()})
 
 
-# ---------- Customers ----------
 
 @manager_required
 def customer_list(request):
@@ -79,7 +78,6 @@ def customer_delete(request, pk):
     })
 
 
-# ---------- Services ----------
 
 @manager_required
 def service_list(request):
@@ -123,7 +121,6 @@ def service_delete(request, pk):
     })
 
 
-# ---------- Orders ----------
 
 def _closed_guard(request, order):
     """Closed orders (released or cancelled) can no longer be changed."""
@@ -288,8 +285,6 @@ def order_bill(request, pk):
     })
 
 
-# ---------- Payments ----------
-
 @manager_required
 def payment_create(request, pk):
     order = get_object_or_404(Order.objects.select_related('customer', 'service'), pk=pk)
@@ -325,8 +320,6 @@ def payment_receipt(request, pk):
     })
 
 
-# ---------- Release ----------
-
 @manager_required
 def release_create(request, pk):
     order = get_object_or_404(Order.objects.select_related('customer', 'service'), pk=pk)
@@ -357,9 +350,6 @@ def release_create(request, pk):
 def release_detail(request, pk):
     release = get_object_or_404(Release.objects.select_related('order__customer', 'order__service'), pk=pk)
     return render(request, 'releases/release_detail.html', {'release': release, 'order': release.order})
-
-
-# ---------- Reports ----------
 
 @manager_required
 def reports_home(request):
@@ -405,8 +395,6 @@ def report_services(request):
     return render(request, 'reports/services.html', {'start': start, 'end': end, **data})
 
 
-# ---------- Public pages and sign-in ----------
-
 def service_menu(request):
     """Read-only list of services for visitors and customers."""
     services = Service.objects.filter(is_active=True).order_by('name')
@@ -448,7 +436,6 @@ def logout_view(request):
     return redirect('home')
 
 
-# ---------- Customer portal (customers only see their own records) ----------
 
 @customer_required
 def portal_home(request):

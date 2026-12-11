@@ -565,3 +565,35 @@ a:hover { color: var(--teal-dark); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.demo-access {
+  position: fixed;
+  top: 96px;
+  left: 20px;
+  width: 240px;
+  padding: 1rem 1.1rem;
+  background: var(--teal-soft);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--teal);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgba(11, 79, 95, 0.12);
+  font-size: 0.86rem;
+  color: var(--text);
+  z-index: 20;
+}
+.demo-access h2 { margin: 0; font-size: 1rem; color: var(--deep); }
+.demo-note { margin: 0.1rem 0 0.7rem; font-size: 0.8rem; color: var(--muted); }
+.demo-role { margin-top: 0.65rem; padding-top: 0.6rem; border-top: 1px dashed var(--line-strong); }
+.demo-role strong { display: block; margin-bottom: 0.2rem; color: var(--teal-dark); }
+.demo-role code {
+  padding: 0.05rem 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+/* On smaller screens the box sits above the form instead of floating */
+@media (max-width: 1400px) {
+  .demo-access { position: static; width: auto; margin: 1rem auto; max-width: 520px; }
+}
